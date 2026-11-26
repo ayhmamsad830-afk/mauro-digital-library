@@ -14,6 +14,10 @@ CREATE TABLE users (
     password_hash TEXT NULL,
     password_must_change INTEGER NOT NULL DEFAULT 0,
     password_changed_at TEXT NULL,
+    totp_secret TEXT NULL,
+    totp_enabled_at TEXT NULL,
+    totp_recovery_codes TEXT NULL,
+    totp_last_step INTEGER NULL,
     name TEXT NOT NULL DEFAULT '',
     avatar_url TEXT NULL,
     email_verified_at TEXT NULL,
@@ -257,6 +261,16 @@ CREATE TABLE password_resets (
     expires_at TEXT NOT NULL,
     used_at TEXT NULL,
     ip_hash TEXT NULL
+);
+
+CREATE TABLE site_pages (
+    page_key TEXT NOT NULL,
+    locale TEXT NOT NULL CHECK (locale IN ('ar','en')),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated_by INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (page_key, locale)
 );
 
 CREATE TABLE contact_messages (

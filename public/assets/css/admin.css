@@ -205,3 +205,20 @@ html[lang="ar"] .admin-sidebar__label { text-transform: none; letter-spacing: 0;
 .backups-table th { white-space: normal; }
 @media (max-width: 640px) { .backups-table__name { max-width: none; font-weight: 600; } }
 
+
+/* ---------- Two-step verification (Admin → Security) ---------- */
+.twofa > .card + .card, .twofa > .alert + .card { margin-top: var(--sp-5); }
+.twofa .card form .field { margin-block: var(--sp-3); }
+.twofa-steps { display: grid; gap: var(--sp-3); padding-inline-start: 1.25rem; }
+.twofa-qr { display: inline-block; margin-block: var(--sp-3); padding: .5rem; border-radius: var(--radius-sm); background: #fff; line-height: 0; }
+.twofa-qr img { display: block; width: 220px; height: 220px; max-width: 100%; image-rendering: pixelated; }
+.twofa-key { display: inline-block; padding: .4rem .6rem; border-radius: var(--radius-sm); background: var(--c-surface); border: 1px solid var(--c-border-strong); font-size: 1rem; letter-spacing: .06em; word-break: break-all; }
+.twofa-code { font-size: 1.25rem; letter-spacing: .25em; text-align: center; max-width: 16rem; }
+.twofa-recovery { border-color: var(--c-warning); }
+.twofa-recovery__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .35rem 1.5rem; padding-inline-start: 1.5rem; font-size: 1rem; }
+
+/* ---------- Editable site pages (Admin → Pages) ---------- */
+.site-pages-form fieldset + fieldset { margin-top: var(--sp-6); }
+.site-pages-form textarea { min-height: 18rem; font-family: inherit; line-height: 1.7; }
+.site-pages-form .form-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-5); }
+.site-pages-list td .badge { white-space: nowrap; }

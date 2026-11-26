@@ -31,6 +31,28 @@ What protects what, and which automated test proves it. Honest limits are at the
 | Information disclosure | generic error pages (no traces, paths, SQL) when `APP_DEBUG=false`; storage paths/original names never rendered | `HardeningTest::testErrorPagesNeverLeakInternals`, `ErrorHandlerTest` |
 | Members-only leakage | hidden from guests in catalogue, search, counts, sitemap, related, authors, covers, reader | `LibraryRepositoryContract`, `HardeningTest::testSitemapListsOnlyPublicBooksWhoeverAsks` |
 
+## Administrator two-step verification (added 2026-11-26)
+
+- **Admin → Security** turns on TOTP codes (RFC 6238: SHA-1, 6 digits, 30 s) for the signed-in administrator:
+  scan the QR code (generated server-side as inline SVG, no third-party service) or type the setup key, confirm one code,
+  and save the 8 single-use recovery codes, which are shown once.
+- Enforced by `AdminMiddleware` on **every** `/admin` request whatever the sign-in method (password or Google):
+  the session must have passed `/admin/2fa` for this user. Every new sign-in must pass it again.
+- Storage: the secret is AES-256-GCM encrypted with a key derived from `APP_KEY`; recovery codes are SHA-256 hashes.
+  A code is accepted for the current step ±1 and never twice (replay guard `users.totp_last_step`, atomic update).
+  Wrong codes are rate-limited per account (`admin_2fa`: 5 per 15 min; a correct code resets the counter).
+- Turning it off or regenerating recovery codes needs a fresh code (and the password when the account has one).
+- **Lockout recovery** (lost phone and recovery codes, or `APP_KEY` rotated): on the server,
+  `php bin/console admin:2fa-disable <username|email>` (interactive confirmation, logged), then turn it on again.
+- Optional per administrator (so nobody is locked out by a deploy); recommended for every administrator before launch.
+
+## Editable site pages (added 2026-11-26)
+
+- **Admin → Pages** edits About / Privacy / Terms / Copyright in Arabic and English (table `site_pages`).
+  No row = the built-in draft text; "Restore default text" deletes the owner's text.
+- The text is never HTML: a tiny markup (`## ` heading, `- ` list item, blank line = paragraph) is parsed and every
+  piece is escaped (`tests/Integration/TwoFactorAndSitePagesTest.php`, `tests/browser/security-pages-e2e.js`).
+
 ## Accessibility checks (automated)
 `ui-check.js` and `admin-member-check.js` audit every page they visit: labelled form controls, `alt` on images, named buttons/links, exactly one `<h1>`, unique ids, `lang`/`dir`.
 

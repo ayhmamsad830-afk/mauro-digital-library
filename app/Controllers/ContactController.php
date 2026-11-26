@@ -57,6 +57,9 @@ final class ContactController extends Controller
 
     public function about(Request $request): Response
     {
+        if (!$this->library()->isDemo() && ($custom = \App\Models\SitePage::custom('about', locale()))) {
+            return (new PageController())->customPage('about', $custom);
+        }
         return $this->view('pages/about', ['pageTitle' => __('about.title', ['brand' => brand_name()]), 'metaDescription' => __('about.meta', ['brand' => brand_name()])]);
     }
 

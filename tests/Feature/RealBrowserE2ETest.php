@@ -23,6 +23,8 @@ require_once __DIR__ . '/HttpServer.php';
  *  3. tests/browser/add-book-e2e.js — the owner's whole "add a book" journey from
  *     the dashboard (new-book form, cover, PDF, process, publish), then a guest
  *     finds it in the catalogue and reads it.
+ *  4. tests/browser/security-pages-e2e.js — two-step verification (QR, code, recovery code,
+ *     challenge on another session) and editing a site page that a guest then reads.
  *
  * Nothing touches MySQL, the real storage root or real sessions of other runs.
  * Skipped (not failed) when Node/Playwright or Poppler are unavailable.
@@ -86,7 +88,9 @@ final class RealBrowserE2ETest extends TestCase
             $this->assertSame(0, $r2['exit'], "admin-member-check failed:\n" . $r2['stdout'] . $r2['stderr']);
             $r3 = ProcessRunner::run([$node, BASE_PATH . '/tests/browser/add-book-e2e.js', $base, $adminSid, $newPdf, $png, '3', $shots], 400);
             $this->assertSame(0, $r3['exit'], "add-book-e2e failed:\n" . $r3['stdout'] . $r3['stderr']);
-            echo "\n  [e2e] " . trim(strtok($r1['stdout'], "\n")) . ' · ' . trim(strtok($r2['stdout'], "\n")) . ' · ' . trim(strtok($r3['stdout'], "\n")) . "\n";
+            $r4 = ProcessRunner::run([$node, BASE_PATH . '/tests/browser/security-pages-e2e.js', $base, $adminSid, $sid($adminId), $shots], 300);
+            $this->assertSame(0, $r4['exit'], "security-pages-e2e failed:\n" . $r4['stdout'] . $r4['stderr']);
+            echo "\n  [e2e] " . trim(strtok($r1['stdout'], "\n")) . ' · ' . trim(strtok($r2['stdout'], "\n")) . ' · ' . trim(strtok($r3['stdout'], "\n")) . ' · ' . trim(strtok($r4['stdout'], "\n")) . "\n";
         } finally {
             foreach ($sessions as $s) {
                 @unlink($s);

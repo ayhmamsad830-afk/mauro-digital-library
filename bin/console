@@ -22,6 +22,7 @@ declare(strict_types=1);
  *   php bin/console render:rebuild [--all] [--book=ID]   Re-queue rendering of current versions with missing pages
  *   php bin/console admin:create [--name="…"] [--username=…]   Create an administrator (password typed at a hidden prompt)
  *   php bin/console admin:reset-password <username>      Set a temporary administrator password (hidden prompt)
+ *   php bin/console admin:2fa-disable <username|email>    Turn off two-step verification (lost phone + recovery codes)
  */
 
 use App\Core\Config;
@@ -250,6 +251,32 @@ try {
             }
             exit(0);
 
+        case 'admin:2fa-disable':
+            // Lockout recovery for an administrator who lost both the authenticator and the recovery codes.
+            $who = trim($args[0] ?? '');
+            if ($who === '' || str_starts_with($who, '--')) {
+                $err('Usage: php bin/console admin:2fa-disable <username|email>');
+                exit(1);
+            }
+            $row = Database::first("SELECT id, name, username, email, totp_enabled_at FROM users WHERE role = 'admin' AND (username = :u OR email = :e)",
+                ['u' => \App\Services\AdminPasswordAuth::normalizeUsername($who), 'e' => $who]);
+            if (!$row) {
+                $err("No administrator matches \"$who\".");
+                exit(1);
+            }
+            if ($row['totp_enabled_at'] === null) {
+                $line("Two-step verification is already off for \"{$row['name']}\".");
+                exit(0);
+            }
+            if (!\App\Support\HiddenInput::interactive() || \App\Support\HiddenInput::line("Type the account ($who) to turn off its two-step verification") !== $who) {
+                $err('Not confirmed (an interactive terminal is required). Nothing was changed.');
+                exit(1);
+            }
+            \App\Services\TwoFactorAuth::disable((int) $row['id']);
+            \App\Models\ActivityLog::record((int) $row['id'], 'twofa.disabled', 'user', (int) $row['id'], 'bin/console admin:2fa-disable', null);
+            $line("Two-step verification is now OFF for \"{$row['name']}\". Sign in, then turn it on again in Admin → Security.");
+            exit(0);
+
         case 'db:seed-dev':
             if (!in_array('--yes', $args, true)) {
                 $err('Loads FICTIONAL sample books into an EMPTY development database. Re-run with --yes to confirm.');
@@ -416,6 +443,7 @@ try {
             $line('  user:promote <email>   Grant admin role');
             $line('  admin:create     Create an administrator (interactive, hidden password)');
             $line('  admin:reset-password <username>   Temporary admin password (interactive)');
+            $line('  admin:2fa-disable <username|email>   Turn off two-step verification (interactive)');
             $line('  db:seed-dev --yes      Fictional sample data into an empty DEV database');
             $line('  dev:sqlite <file>      Local SQLite harness (dev/test only)');
             $line('  render:work [--max=N]  Process queued PDF render jobs (cron)');

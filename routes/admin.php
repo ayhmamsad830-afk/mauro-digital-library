@@ -18,6 +18,8 @@ use App\Controllers\Admin\LogController;
 use App\Controllers\Admin\MediaUploadController;
 use App\Controllers\Admin\ReviewController;
 use App\Controllers\Admin\SettingsController;
+use App\Controllers\Admin\SitePageController;
+use App\Controllers\Admin\TwoFactorController;
 use App\Controllers\Admin\UserController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
@@ -33,6 +35,18 @@ $router->group(['prefix' => '/admin', 'middleware' => [AuthMiddleware::class, Ad
     // Change password (forced after a temporary password; AdminMiddleware allows only this until done).
     $r->get('/password', [AdminAuthController::class, 'showPassword'])->name('admin.password');
     $r->post('/password', [AdminAuthController::class, 'changePassword'])->name('admin.password.update');
+    // Two-step verification: challenge (the only admin page reachable before passing it) and setup.
+    $r->get('/2fa', [TwoFactorController::class, 'challenge'])->name('admin.2fa');
+    $r->post('/2fa', [TwoFactorController::class, 'verify'])->name('admin.2fa.verify');
+    $r->get('/security', [TwoFactorController::class, 'show'])->name('admin.security');
+    $r->post('/security/2fa/enable', [TwoFactorController::class, 'enable'])->name('admin.security.enable');
+    $r->post('/security/2fa/recovery', [TwoFactorController::class, 'recovery'])->name('admin.security.recovery');
+    $r->post('/security/2fa/disable', [TwoFactorController::class, 'disable'])->name('admin.security.disable');
+    // Site pages (About / Privacy / Terms / Copyright) written by the owner.
+    $r->get('/pages', [SitePageController::class, 'index'])->name('admin.pages.index');
+    $r->get('/pages/{key:[a-z]+}', [SitePageController::class, 'edit'])->name('admin.pages.edit');
+    $r->post('/pages/{key:[a-z]+}', [SitePageController::class, 'update'])->name('admin.pages.update');
+    $r->post('/pages/{key:[a-z]+}/reset', [SitePageController::class, 'reset'])->name('admin.pages.reset');
 
     $r->get('/books', [BookController::class, 'index'])->name('admin.books.index');
     $r->get('/books/create', [BookController::class, 'create'])->name('admin.books.create');

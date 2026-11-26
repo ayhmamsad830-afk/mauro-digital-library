@@ -25,6 +25,8 @@ return [
         // Administrator username/password sign-in (brute-force protection).
         'admin_login_user' => ['max' => 5, 'window' => 900],
         'admin_login_ip' => ['max' => 20, 'window' => 900],
+        // Administrator two-step verification codes (per account; 6 digits = 1e6 combinations).
+        'admin_2fa' => ['max' => 5, 'window' => 900],
         // Reader e-mail + password accounts.
         'member_register' => ['max' => 10, 'window' => 3600],
         'member_login_ip' => ['max' => 30, 'window' => 900],

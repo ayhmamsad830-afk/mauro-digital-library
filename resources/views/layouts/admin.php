@@ -23,7 +23,9 @@ $items = $preview ? [
     ['chart', __('admin.analytics'), route('admin.analytics'), is_current_path('/admin/analytics', true)],
     ['list', __('admin.logs'), route('admin.logs.index'), is_current_path('/admin/logs', true)],
     ['layers', __('admin.backups'), route('admin.backups'), is_current_path('/admin/backups', true)],
+    ['pen', __('site_pages.nav'), route('admin.pages.index'), is_current_path('/admin/pages', true)],
     ['settings', __('admin.settings'), route('admin.settings'), is_current_path('/admin/settings', true)],
+    ['shield', __('twofa.nav'), route('admin.security'), is_current_path('/admin/security', true)],
 ];
 ?>
 <!doctype html>
@@ -87,6 +89,7 @@ $items = $preview ? [
             <main id="main" class="admin-content" tabindex="-1">
                 <?php if ($msg = flash('success')): ?><?= component('alert', ['type' => 'success', 'text' => (string) $msg]) ?><?php endif; ?>
                 <?php if ($msg = flash('error')): ?><?= component('alert', ['type' => 'danger', 'text' => (string) $msg]) ?><?php endif; ?>
+                <?php if ($msg = flash('notice')): ?><?= component('alert', ['type' => 'warning', 'text' => (string) $msg]) ?><?php endif; ?>
                 <?= $content ?>
             </main>
         </div>

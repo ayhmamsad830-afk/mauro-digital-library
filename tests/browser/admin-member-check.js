@@ -48,7 +48,8 @@ const A11Y = () => {
 };
 
 const ADMIN_PAGES = ['/admin', '/admin/books', '/admin/users', '/admin/reviews', '/admin/analytics', '/admin/analytics?days=7',
-    '/admin/logs', '/admin/settings', '/admin/files', '/admin/categories', '/admin/authors'];
+    '/admin/logs', '/admin/settings', '/admin/files', '/admin/categories', '/admin/authors',
+    '/admin/security', '/admin/pages', '/admin/pages/about', '/admin/pages/privacy'];
 
 (async () => {
     const browser = await chromium.launch();

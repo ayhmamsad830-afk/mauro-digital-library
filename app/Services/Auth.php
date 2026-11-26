@@ -75,6 +75,7 @@ final class Auth
         Session::regenerate();
         Session::put('user_id', $userId);
         Session::put('pw_seen', time());
+        TwoFactorAuth::forgetPassed(); // every new sign-in must pass two-step verification again
         self::reset();
     }
 

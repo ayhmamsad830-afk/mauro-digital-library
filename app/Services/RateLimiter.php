@@ -43,6 +43,12 @@ final class RateLimiter
         });
     }
 
+    /** Forget the counter (e.g. after a successful two-step code, so only failures accumulate). */
+    public static function clear(string $bucket, string $identity): void
+    {
+        Database::query('DELETE FROM rate_limits WHERE limiter_key = :k', ['k' => hash('sha256', $bucket . '|' . $identity)]);
+    }
+
     /** Throw 429 when over the limit. */
     public static function enforce(string $bucket, string $identity): void
     {
