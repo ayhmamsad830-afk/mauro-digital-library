@@ -20,6 +20,9 @@ require_once __DIR__ . '/HttpServer.php';
  *  2. tests/browser/admin-member-check.js — every admin screen in AR/EN on
  *     phone/desktop, member favourite/review/account, cover upload,
  *     moderation, settings, suspension.
+ *  3. tests/browser/add-book-e2e.js — the owner's whole "add a book" journey from
+ *     the dashboard (new-book form, cover, PDF, process, publish), then a guest
+ *     finds it in the catalogue and reads it.
  *
  * Nothing touches MySQL, the real storage root or real sessions of other runs.
  * Skipped (not failed) when Node/Playwright or Poppler are unavailable.
@@ -69,6 +72,7 @@ final class RealBrowserE2ETest extends TestCase
             $memberSid = $sid($memberId);
 
             $pdf = PdfFactory::write("$dir/work", 'e2e-book.pdf', PdfFactory::make(4, 'E2E BOOK'));
+            $newPdf = PdfFactory::write("$dir/work", 'new-book.pdf', PdfFactory::make(3, 'NEW BOOK FROM DASHBOARD'));
             $im = imagecreatetruecolor(400, 600);
             imagefill($im, 0, 0, imagecolorallocate($im, 30, 80, 60));
             imagepng($im, $png = "$dir/work/cover.png");
@@ -80,7 +84,9 @@ final class RealBrowserE2ETest extends TestCase
             $this->assertSame(0, $r1['exit'], "reader-e2e failed:\n" . $r1['stdout'] . $r1['stderr']);
             $r2 = ProcessRunner::run([$node, BASE_PATH . '/tests/browser/admin-member-check.js', $base, $adminSid, $memberSid, $book['slug'], $png, $shots], 400);
             $this->assertSame(0, $r2['exit'], "admin-member-check failed:\n" . $r2['stdout'] . $r2['stderr']);
-            echo "\n  [e2e] " . trim(strtok($r1['stdout'], "\n")) . ' · ' . trim(strtok($r2['stdout'], "\n")) . "\n";
+            $r3 = ProcessRunner::run([$node, BASE_PATH . '/tests/browser/add-book-e2e.js', $base, $adminSid, $newPdf, $png, '3', $shots], 400);
+            $this->assertSame(0, $r3['exit'], "add-book-e2e failed:\n" . $r3['stdout'] . $r3['stderr']);
+            echo "\n  [e2e] " . trim(strtok($r1['stdout'], "\n")) . ' · ' . trim(strtok($r2['stdout'], "\n")) . ' · ' . trim(strtok($r3['stdout'], "\n")) . "\n";
         } finally {
             foreach ($sessions as $s) {
                 @unlink($s);
