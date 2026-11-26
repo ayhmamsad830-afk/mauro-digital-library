@@ -89,6 +89,14 @@ final class HardeningTest extends TestCase
             $this->assertNotContains('unsafe-eval', $csp, "$name: no unsafe-eval");
             $this->assertTrue($r->hasHeader('Cache-Control'), "$name: Cache-Control");
         }
+        // Only the Google sign-in pages relax style-src (GSI injects inline styles); scripts stay strict.
+        foreach (['/login', '/register'] as $path) {
+            $csp = (string) $this->send('GET', $path)->getHeader('Content-Security-Policy');
+            $this->assertContains("style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'", $csp, "$path: style-src");
+            $this->assertContains("script-src 'self' https://accounts.google.com/gsi/client;", $csp, "$path: script-src strict");
+            $this->assertNotContains('unsafe-eval', $csp, "$path: no unsafe-eval");
+            $this->assertSame(1, substr_count($csp, 'unsafe-inline'), "$path: unsafe-inline only in style-src");
+        }
         $this->assertSame(405, $cases['405']->status());
         $this->assertSame('private, no-store', $this->send('GET', '/account', [], $this->ids['u_member'])->getHeader('Cache-Control'));
         $this->assertSame('noindex, nofollow', $this->send('GET', '/login')->getHeader('X-Robots-Tag'));

@@ -25,7 +25,7 @@ final class SecurityHeadersMiddleware implements Middleware
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
             'Cross-Origin-Opener-Policy' => 'same-origin-allow-popups',
-            'Content-Security-Policy' => self::csp(),
+            'Content-Security-Policy' => self::csp(self::isGoogleSignInPage($request->path())),
         ];
         foreach ($defaults as $name => $value) {
             if (!$response->hasHeader($name)) {
@@ -51,14 +51,22 @@ final class SecurityHeadersMiddleware implements Middleware
         return $response;
     }
 
-    public static function csp(): string
+    /**
+     * @param bool $googleSignIn true on the pages that load Google's sign-in
+     *        script (/login, /register). That script injects inline styles at
+     *        runtime, so only there style-src also allows 'unsafe-inline'
+     *        (owner decision 2026-11-26, docs/KNOWN_ISSUES.md KI-1). Scripts stay
+     *        strict everywhere, and every other page keeps the strict style-src.
+     */
+    public static function csp(bool $googleSignIn = false): string
     {
         // Google Identity Services needs its script, style and iframe origins.
         $gis = 'https://accounts.google.com';
+        $styleSrc = "style-src 'self' $gis/gsi/style" . ($googleSignIn ? " 'unsafe-inline'" : '');
         return implode('; ', [
             "default-src 'self'",
             "script-src 'self' $gis/gsi/client",
-            "style-src 'self' $gis/gsi/style",
+            $styleSrc,
             "img-src 'self' data: blob: https://*.googleusercontent.com",
             "font-src 'self'",
             "connect-src 'self' $gis/gsi/",
@@ -68,6 +76,11 @@ final class SecurityHeadersMiddleware implements Middleware
             "form-action 'self'",
             "frame-ancestors 'none'",
         ]);
+    }
+
+    private static function isGoogleSignInPage(string $path): bool
+    {
+        return $path === '/login' || $path === '/register';
     }
 
     private static function isPrivatePath(string $path): bool

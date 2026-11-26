@@ -46,12 +46,28 @@ const A11Y = () => {
 
 const VIEWPORTS = { mobile: { width: 375, height: 760 }, tablet: { width: 768, height: 1000 }, desktop: { width: 1280, height: 860 } };
 
+/**
+ * Google answers 403 + "[GSI_LOGGER]: The given origin is not allowed" because the
+ * suite serves 127.0.0.1 on a random port, which is not an authorised JavaScript
+ * origin for the client ID (docs/KNOWN_ISSUES.md KI-2). That is environmental, so
+ * only that exact message from accounts.google.com is ignored; CSP violations and
+ * every other error still fail the check.
+ */
+function isUnregisteredGoogleOrigin(m) {
+    if (/^\[GSI_LOGGER\]: The given origin is not allowed for the given client ID\.?$/.test(m.text())) return true;
+    const fromGoogle = /^https:\/\/accounts\.google\.com\//.test((m.location() || {}).url || '');
+    return fromGoogle && /status of 403/.test(m.text());
+}
+
 async function newPage(browser, vp, cookies = []) {
     const ctx = await browser.newContext({ viewport: vp });
     if (cookies.length) await ctx.addCookies(cookies.map(c => ({ ...c, url: BASE })));
     const page = await ctx.newPage();
     page._errors = [];
-    page.on('console', m => { if (m.type() === 'error' && !/status of 404/.test(m.text())) page._errors.push(m.text()); });
+    page.on('console', m => {
+        if (m.type() !== 'error' || /status of 404/.test(m.text()) || isUnregisteredGoogleOrigin(m)) return;
+        page._errors.push(m.text());
+    });
     page.on('pageerror', e => page._errors.push(String(e)));
     return { ctx, page };
 }
